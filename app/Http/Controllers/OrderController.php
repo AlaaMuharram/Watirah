@@ -151,7 +151,7 @@ class OrderController extends Controller
             'product_name' => 'required|string|max:200',
             'quantity' => 'required|integer|min:1',
             'received_date' => 'required|date',
-            'due_date' => 'required|date',
+            'due_date' => 'required|date|after_or_equal:received_date',
             'status' => 'required|in:new,waiting,in_progress,completed,late',
             'description' => 'nullable|string|max:1000',
             'notes' => 'nullable|string|max:1000',

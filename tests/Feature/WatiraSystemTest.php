@@ -5,24 +5,46 @@ namespace Tests\Feature;
 use App\Models\Order;
 use App\Models\ProjectSetting;
 use App\Models\Task;
+use App\Models\User;
 use App\Services\OrderService;
 use Tests\TestCase;
 
 class WatiraSystemTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $user = User::where('email', 'layan@watira.com')->first();
+        if (!$user) {
+            $this->artisan('db:seed', ['--class' => 'Database\\Seeders\\WatiraSeeder'])->assertSuccessful();
+            $user = User::where('email', 'layan@watira.com')->first();
+        }
+        if ($user) {
+            $this->actingAs($user);
+        }
+    }
     public function test_dashboard_page_loads_successfully(): void
     {
         $response = $this->get('/');
         $response->assertStatus(200);
-        $response->assertSee('وَتِيرَة');
-        $response->assertSee('لوحة التحكم والمؤشرات الذكية');
+        $response->assertSee('لوحة التحكم');
+        $response->assertSee('أهلاً، ليان العتيبي');
+        $response->assertDontSee('لوحة التحكم والمؤشرات الذكية');
+        $response->assertSee('إجمالي الطلبات');
+        $response->assertSee('جديدة / لم تبدأ');
+        $response->assertSee('قيد التنفيذ');
+        $response->assertSee('استغلال القدرة الإنتاجية');
+        $response->assertSee('ساعات العمل المتاحة');
+        $response->assertSee('محاكاة قبول طلب جديد');
+        $response->assertSee('sidebarBackdrop');
     }
 
     public function test_orders_index_page_loads(): void
     {
         $response = $this->get('/orders');
         $response->assertStatus(200);
-        $response->assertSee('سجل وإدارة الطلبات');
+        $response->assertSee('تصفية');
         $response->assertSee('نورة العتيبي');
     }
 
@@ -49,7 +71,7 @@ class WatiraSystemTest extends TestCase
 
     public function test_order_show_page_loads_with_tasks(): void
     {
-        $order = Order::first();
+        $order = Order::where('store_id', auth()->user()->store_id)->first();
         $this->assertNotNull($order);
 
         $response = $this->get("/orders/{$order->id}");
@@ -71,9 +93,9 @@ class WatiraSystemTest extends TestCase
             'description' => 'باقة باللون الأبيض والوردي لحفل تقاعد',
         ]);
 
-        $order = Order::where('customer_name', 'أميرة السالم')->first();
+        $order = Order::where('customer_name', 'أميرة السالم')->latest('created_at')->first();
         $this->assertNotNull($order);
-        $response->assertRedirect("/orders/{$order->id}");
+        $response->assertRedirect(route('orders.show', $order->id));
 
         // التأكد من إنشاء المهام التلقائية
         $this->assertGreaterThan(0, $order->tasks()->count());
@@ -105,14 +127,14 @@ class WatiraSystemTest extends TestCase
     {
         $response = $this->get('/risks');
         $response->assertStatus(200);
-        $response->assertSee('التنبؤ بالتأخير وتحليل المخاطر');
+        $response->assertSee('طلبات عالية الخطورة (حرجة)');
     }
 
     public function test_schedule_page_loads(): void
     {
         $response = $this->get('/schedule');
         $response->assertStatus(200);
-        $response->assertSee('جدول العمل وتوزيع السعة اليومية');
+        $response->assertSee('توزيع ساعات العمل والمهام على الأيام');
     }
 
     public function test_settings_page_loads(): void
@@ -142,5 +164,19 @@ class WatiraSystemTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertJsonStructure(['question', 'decision', 'message', 'bullets']);
+    }
+
+    public function test_quality_evaluation_page_loads(): void
+    {
+        $response = $this->get('/quality');
+        $response->assertStatus(200);
+        $response->assertSee('خطة اختبار مؤشرات الأداء');
+    }
+
+    public function test_ai_extractor_rejects_short_text(): void
+    {
+        $this->postJson('/ai/extract', ['text' => 'قصير'])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('text');
     }
 }

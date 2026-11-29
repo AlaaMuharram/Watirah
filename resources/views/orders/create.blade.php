@@ -25,6 +25,10 @@
                     </button>
                     <span id="extractStatus" class="text-xs font-medium text-slate-500 hidden"></span>
                 </div>
+                <div id="extractReview" class="hidden mt-3 p-3 rounded-xl border border-amber-200 bg-amber-50 text-xs text-amber-900">
+                    <div class="font-bold mb-1">راجع البيانات المستخرجة قبل الاعتماد عليها</div>
+                    <div id="extractMissing" class="leading-relaxed"></div>
+                </div>
             </div>
         </div>
 
@@ -215,6 +219,7 @@
                 if (data.success && data.fields) {
                     const f = data.fields;
                     if (f.customer_name) document.getElementById('customer_name').value = f.customer_name;
+                    if (f.customer_phone) document.getElementById('customer_phone').value = f.customer_phone;
                     if (f.quantity) document.getElementById('quantity').value = f.quantity;
                     if (f.due_date) document.getElementById('due_date').value = f.due_date;
                     if (f.description) document.getElementById('description').value = f.description;
@@ -230,7 +235,13 @@
                     }
 
                     calculateTotalMinutes();
-                    status.innerHTML = '<span class="text-emerald-600 font-bold">تم استخراج البيانات بنجاح!</span>';
+                    const review = document.getElementById('extractReview');
+                    const missing = document.getElementById('extractMissing');
+                    review.classList.remove('hidden');
+                    missing.textContent = Array.isArray(data.missing) && data.missing.length
+                        ? 'حقول تحتاج مراجعة: ' + data.missing.join('، ')
+                        : 'تمت مطابقة الحقول الأساسية. راجع القيم قبل حفظ الطلب.';
+                    status.innerHTML = '<span class="text-emerald-600 font-bold">تم الاستخراج، يرجى مراجعة القيم.</span>';
                 } else {
                     status.innerHTML = '<span class="text-rose-600">تعذر استخراج الحقول بدقة. يرجى التعبئة يدوياً.</span>';
                 }

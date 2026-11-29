@@ -40,9 +40,11 @@ class AiOrderExtractorService
         $productMatch = $this->findProduct($text, $products);
         $quantity = $this->findQuantity($text);
         $dueDate = $this->findDueDate($text, $today);
+        $phone = $this->findPhone($text);
 
         $fields = [
             'customer_name' => $customerName,
+            'customer_phone' => $phone,
             'product_name' => $productMatch['product_name'] ?? null,
             'unit_duration' => $productMatch['unit_duration'] ?? null,
             'quantity' => $quantity ?: 1,
@@ -60,6 +62,9 @@ class AiOrderExtractorService
         }
         if (empty($fields['due_date'])) {
             $missing[] = 'تاريخ موعد التسليم';
+        }
+        if (empty($fields['customer_phone'])) {
+            $missing[] = 'رقم هاتف العميل';
         }
 
         return [
@@ -171,6 +176,19 @@ class AiOrderExtractorService
         return 1;
     }
 
+    protected function findPhone(string $text): ?string
+    {
+        if (preg_match('/(?:\+?966|00966|0)?5\d{8}/u', $text, $matches)) {
+            return $matches[0];
+        }
+
+        if (preg_match('/(?:رقم(?:ي|ي)\s*)?0?5[\s.-]*\d[\s.-]*\d[\s.-]*\d[\s.-]*\d[\s.-]*\d[\s.-]*\d[\s.-]*\d[\s.-]*\d/u', $text, $matches)) {
+            return preg_replace('/[\s.-]/', '', $matches[0]);
+        }
+
+        return null;
+    }
+
     /**
      * استخراج تاريخ التسليم
      */
@@ -244,6 +262,23 @@ class AiOrderExtractorService
         return mb_substr(strip_tags($text), 0, 300);
     }
 
+    protected function normalizeDueDate(string $value, Carbon $today): ?string
+    {
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+            return null;
+        }
+
+        try {
+            $date = Carbon::createFromFormat('Y-m-d', $value);
+            if (!$date || $date->format('Y-m-d') !== $value) {
+                return null;
+            }
+            return $date->toDateString();
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
     /**
      * استخراج متقدم باستخدام Gemini API إذا توفر المفتاح
      */
@@ -253,7 +288,8 @@ class AiOrderExtractorService
             $prompt = "استخرج بيانات طلب الحرفة اليدوية من المحادثة التالية كـ JSON فقط:\n"
                 . "النص: \"{$text}\"\n"
                 . "تاريخ اليوم: {$today->toDateString()}\n"
-                . "أعد الحقول: customer_name, product_name, quantity, due_date (YYYY-MM-DD), description.";
+                . "أعد الحقول: customer_name, customer_phone, product_name, quantity, due_date (YYYY-MM-DD), description. "
+                . "استخدم null للبيانات غير المذكورة ولا تخمّن.";
 
             $response = Http::timeout(5)->post("https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={$apiKey}", [
                 'contents' => [
@@ -270,12 +306,29 @@ class AiOrderExtractorService
                 if ($content) {
                     $data = json_decode($content, true);
                     if ($data && is_array($data)) {
+                        $dueDate = isset($data['due_date']) && $data['due_date']
+                            ? $this->normalizeDueDate((string) $data['due_date'], $today)
+                            : null;
+                        $quantity = isset($data['quantity']) ? (int) $data['quantity'] : null;
+                        $missing = [];
+                        foreach (['customer_name' => 'اسم العميل', 'product_name' => 'نوع المنتج', 'due_date' => 'تاريخ موعد التسليم'] as $key => $label) {
+                            if ($key === 'due_date' ? empty($dueDate) : empty($data[$key] ?? null)) {
+                                $missing[] = $label;
+                            }
+                        }
                         return [
                             'success' => true,
                             'engine' => 'gemini-llm',
-                            'fields' => $data,
-                            'missing' => [],
-                            'confidence' => 0.98,
+                            'fields' => [
+                                'customer_name' => $data['customer_name'] ?? null,
+                                'customer_phone' => $data['customer_phone'] ?? null,
+                                'product_name' => $data['product_name'] ?? null,
+                                'quantity' => $quantity && $quantity > 0 ? $quantity : 1,
+                                'due_date' => $dueDate,
+                                'description' => isset($data['description']) ? mb_substr(strip_tags((string) $data['description']), 0, 300) : null,
+                            ],
+                            'missing' => $missing,
+                            'confidence' => empty($missing) ? 0.98 : 0.75,
                         ];
                     }
                 }

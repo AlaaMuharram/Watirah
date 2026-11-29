@@ -11,6 +11,7 @@ use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SimulationController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\WatiraApiController;
+use App\Http\Controllers\QualityController;
 use Illuminate\Support\Facades\Route;
 
 // ==========================================
@@ -74,6 +75,16 @@ Route::middleware('auth')->group(function () {
     // الملف الشخصي وإدارة بيانات المتجر
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
     Route::post('/profile', [ProfileController::class, 'update'])->name('profile.update');
+
+    // الاختبارات والتحسين المستمر
+    Route::prefix('quality')->name('quality.')->group(function () {
+        Route::get('/', [QualityController::class, 'index'])->name('index');
+        Route::post('/cases', [QualityController::class, 'storeCase'])->name('cases.store');
+        Route::post('/cases/{id}/execute', [QualityController::class, 'executeCase'])->name('cases.execute');
+        Route::post('/user-sessions', [QualityController::class, 'storeUserSession'])->name('user-sessions.store');
+        Route::post('/feedback', [QualityController::class, 'storeFeedback'])->name('feedback.store');
+        Route::post('/feedback/{id}', [QualityController::class, 'updateFeedback'])->name('feedback.update');
+    });
 
     // الذكاء الاصطناعي (مساعد وَتيرة واستخراج الطلبات)
     Route::prefix('ai')->name('ai.')->group(function () {

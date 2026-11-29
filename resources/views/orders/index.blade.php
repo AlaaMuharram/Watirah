@@ -20,7 +20,7 @@
                     قيد التنفيذ ({{ $counts['in_progress'] }})
                 </a>
                 <a href="{{ route('orders.index', ['status' => 'waiting', 'risk' => $currentRisk, 'search' => $search]) }}"
-                   class="px-3 py-1.5 rounded-xl transition-colors {{ $currentStatus === 'waiting' ? 'bg-purple-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}">
+                   class="px-3 py-1.5 rounded-xl transition-colors {{ $currentStatus === 'waiting' ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}">
                     بالانتظار ({{ $counts['waiting'] }})
                 </a>
                 <a href="{{ route('orders.index', ['status' => 'late', 'risk' => $currentRisk, 'search' => $search]) }}"
@@ -156,7 +156,7 @@
                                         قيد التنفيذ
                                     </span>
                                 @elseif($order->status === 'waiting')
-                                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200">
+                                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-bold bg-brand-50 text-brand-700 border border-brand-200">
                                         بالانتظار
                                     </span>
                                 @elseif($order->status === 'late')

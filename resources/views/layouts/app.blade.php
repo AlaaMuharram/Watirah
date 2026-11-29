@@ -6,72 +6,20 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $title ?? 'لوحة التحكم' }} | وَتيرة — منصة إدارة الطلبات والمحاكاة الذكية</title>
 
-    <!-- خط كايرو العربي الفاخر -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-
-    <!-- Tailwind CSS CDN للتوافق الفوري والكامل -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Cairo', 'sans-serif'],
-                    },
-                    colors: {
-                        brand: {
-                            50: '#f5f3ff',
-                            100: '#ede9fe',
-                            200: '#ddd6fe',
-                            300: '#c4b5fd',
-                            400: '#a78bfa',
-                            500: '#8b5cf6',
-                            600: '#7c3aed',
-                            700: '#6d28d9',
-                            800: '#5b21b6',
-                            900: '#4c1d95',
-                        }
-                    }
-                }
-            }
-        }
-    </script>
+    @include('partials.theme')
 
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
     <!-- Chart.js للرسوم البيانية -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
-    <style>
-        body {
-            font-family: 'Cairo', sans-serif;
-            background-color: #f8fafc;
-            color: #1e293b;
-        }
-        /* تخصيص شريط التمرير */
-        ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
-        }
-        ::-webkit-scrollbar-track {
-            background: #f1f5f9;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #cbd5e1;
-            border-radius: 4px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #94a3b8;
-        }
-    </style>
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-brand-500 selection:text-white">
 
     <div class="flex-1 flex overflow-hidden">
         <!-- القائمة الجانبية (Sidebar) -->
-        <aside class="w-64 bg-white border-l border-slate-200 flex flex-col shrink-0 z-30 transition-all duration-300 hidden md:flex shadow-sm">
+        <button id="sidebarBackdrop" type="button" aria-label="إغلاق القائمة" onclick="closeSidebar()" class="fixed inset-0 z-20 hidden bg-slate-900/30 md:hidden"></button>
+        <aside id="appSidebar" class="fixed inset-y-0 right-0 z-30 flex w-64 shrink-0 flex-col border-l border-slate-200 bg-white shadow-sm transition-all duration-300 hidden md:relative md:inset-auto md:flex">
             <!-- الشعار وبيانات المتجر الحالي -->
             <div class="h-20 flex items-center gap-3 px-6 border-b border-slate-100">
                 <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 to-indigo-500 flex items-center justify-center text-white shadow-md shadow-brand-500/20 shrink-0">
@@ -125,6 +73,11 @@
                     <span>جدول العمل</span>
                 </a>
 
+                <a href="{{ route('quality.index') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold text-sm transition-colors {{ request()->routeIs('quality.*') ? 'bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}">
+                    <i data-lucide="clipboard-check" class="w-5 h-5 {{ request()->routeIs('quality.*') ? 'text-brand-600' : 'text-slate-400' }}"></i>
+                    <span>الاختبار والتحسين</span>
+                </a>
+
                 <div class="pt-4 pb-2">
                     <div class="h-px bg-slate-100"></div>
                 </div>
@@ -152,24 +105,21 @@
         <!-- المحتوى الرئيسي (Main Content) -->
         <div class="flex-1 flex flex-col min-w-0 overflow-y-auto">
             <!-- شريط العنوان العلوي (Top Header) -->
-            <header class="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-6 shrink-0 sticky top-0 z-20">
-                <div class="flex items-center gap-4">
-                    <button class="md:hidden p-2 rounded-lg text-slate-500 hover:bg-slate-100" onclick="document.querySelector('aside').classList.toggle('hidden')">
-                        <i data-lucide="menu" class="w-6 h-6"></i>
+            <header class="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-2 border-b border-slate-200 bg-white px-3 sm:px-6">
+                <div class="flex min-w-0 flex-1 items-center gap-2 sm:gap-4">
+                    <button type="button" aria-controls="appSidebar" aria-expanded="false" class="shrink-0 rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 md:hidden sm:p-2" onclick="toggleSidebar(this)">
+                        <i data-lucide="menu" class="h-5 w-5 sm:h-6 sm:w-6"></i>
                     </button>
-                    <div>
-                        <h2 class="text-base font-bold text-slate-800">{{ $headerTitle ?? 'وَتيرة' }}</h2>
-                    </div>
                 </div>
 
-                <div class="flex items-center gap-3">
-                    <a href="{{ route('orders.create') }}" class="bg-brand-600 hover:bg-brand-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all">
+                <div class="flex shrink-0 items-center gap-1.5 sm:gap-3">
+                    <a href="{{ route('orders.create') }}" aria-label="طلب جديد" title="طلب جديد" class="flex shrink-0 items-center gap-1.5 rounded-xl bg-brand-600 px-2.5 py-2 text-xs font-bold text-white shadow-sm transition-all hover:bg-brand-700 sm:px-3.5">
                         <i data-lucide="plus-circle" class="w-4 h-4"></i>
-                        <span>طلب جديد</span>
+                        <span class="hidden sm:inline">طلب جديد</span>
                     </a>
 
                     <!-- بيانات المستخدم وزر تسجيل الخروج -->
-                    <div class="h-6 w-px bg-slate-200"></div>
+                    <div class="hidden h-6 w-px bg-slate-200 sm:block"></div>
 
                     <div class="flex items-center gap-2">
                         <a href="{{ route('profile.show') }}" class="flex items-center gap-2 p-1.5 rounded-xl hover:bg-slate-50 transition-colors">
@@ -193,7 +143,7 @@
             </header>
 
             <!-- تنبيهات الفلاش (Flash Messages) -->
-            <div class="px-6 pt-4">
+            <div class="px-3 pt-3 sm:px-6 sm:pt-4">
                 @if(session('success'))
                     <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-center gap-3 shadow-sm mb-4">
                         <i data-lucide="check-circle" class="w-5 h-5 text-emerald-600 shrink-0"></i>
@@ -217,7 +167,7 @@
             </div>
 
             <!-- مساحة الصفحة الفعلية -->
-            <main class="flex-1 p-6">
+            <main class="flex-1 p-3 sm:p-6">
                 {{ $slot }}
             </main>
         </div>
@@ -283,6 +233,22 @@
     <script>
         // تفعيل أيقونات Lucide
         lucide.createIcons();
+
+        function toggleSidebar(button) {
+            const sidebar = document.getElementById('appSidebar');
+            const backdrop = document.getElementById('sidebarBackdrop');
+            const isOpening = sidebar.classList.contains('hidden');
+
+            sidebar.classList.toggle('hidden', !isOpening);
+            backdrop.classList.toggle('hidden', !isOpening);
+            button.setAttribute('aria-expanded', String(isOpening));
+        }
+
+        function closeSidebar() {
+            document.getElementById('appSidebar').classList.add('hidden');
+            document.getElementById('sidebarBackdrop').classList.add('hidden');
+            document.querySelector('[aria-controls="appSidebar"]')?.setAttribute('aria-expanded', 'false');
+        }
 
         function openAiChatModal() {
             document.getElementById('aiChatModal').classList.remove('hidden');

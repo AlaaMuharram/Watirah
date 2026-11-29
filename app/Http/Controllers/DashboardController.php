@@ -35,10 +35,14 @@ class DashboardController extends Controller
         $upcomingDays = $this->riskPredictor->getUpcomingDaysOverview($settings, $plan, $today, 14);
 
         // مؤشرات الأداء الخاصة بالمتجر
+        $totalOrders = $orders->count();
+        $newOrders = $orders->where('status', 'new')->count();
+        $inProgressOrders = $orders->where('status', 'in_progress')->count();
         $totalActive = $activeOrders->count();
         $totalRemainingMinutes = $activeOrders->sum('remaining_duration');
         $highRiskCount = collect($risks)->where('level', 'high')->count();
         $mediumRiskCount = collect($risks)->where('level', 'medium')->count();
+        $atRiskCount = $highRiskCount + $mediumRiskCount;
 
         // حساب نسبة الضغط الإجمالية للأسبوعين القادمين
         $twoWeeksEnd = $today->copy()->addDays(14);
@@ -67,11 +71,17 @@ class DashboardController extends Controller
             'settings' => $settings,
             'today' => $today,
             'totalActive' => $totalActive,
+            'totalOrders' => $totalOrders,
+            'newOrders' => $newOrders,
+            'inProgressOrders' => $inProgressOrders,
             'totalCompleted' => $completedOrders->count(),
             'totalLate' => $lateOrders->count(),
             'totalRemainingMinutes' => $totalRemainingMinutes,
+            'requiredWorkingHours' => round($totalRemainingMinutes / 60, 1),
+            'availableWorkingHours' => round($capacityTwoWeeks / 60, 1),
             'highRiskCount' => $highRiskCount,
             'mediumRiskCount' => $mediumRiskCount,
+            'atRiskCount' => $atRiskCount,
             'workloadRatio' => $workloadRatio,
             'alerts' => $alerts,
             'criticalOrders' => $criticalOrders,

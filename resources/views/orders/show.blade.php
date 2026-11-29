@@ -17,7 +17,7 @@
                     @elseif($order->status === 'in_progress')
                         <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">قيد التنفيذ</span>
                     @elseif($order->status === 'waiting')
-                        <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-purple-50 text-purple-700 border border-purple-200">بالانتظار</span>
+                        <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-brand-50 text-brand-700 border border-brand-200">بالانتظار</span>
                     @elseif($order->status === 'late')
                         <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">متأخر</span>
                     @elseif($order->status === 'completed')
