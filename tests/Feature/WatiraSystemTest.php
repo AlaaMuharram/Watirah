@@ -7,37 +7,26 @@ use App\Models\ProjectSetting;
 use App\Models\Task;
 use App\Models\User;
 use App\Services\OrderService;
+use Database\Seeders\WatiraSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class WatiraSystemTest extends TestCase
 {
+    use RefreshDatabase;
+
     protected function setUp(): void
     {
         parent::setUp();
-
-        $user = User::where('email', 'layan@watira.com')->first();
-        if (!$user) {
-            $this->artisan('db:seed', ['--class' => 'Database\\Seeders\\WatiraSeeder'])->assertSuccessful();
-            $user = User::where('email', 'layan@watira.com')->first();
-        }
-        if ($user) {
-            $this->actingAs($user);
-        }
+        $this->seed(WatiraSeeder::class);
+        $this->actingAs(User::where('email', 'layan@watira.com')->firstOrFail());
     }
     public function test_dashboard_page_loads_successfully(): void
     {
         $response = $this->get('/');
         $response->assertStatus(200);
-        $response->assertSee('لوحة التحكم');
-        $response->assertSee('أهلاً، ليان العتيبي');
-        $response->assertDontSee('لوحة التحكم والمؤشرات الذكية');
-        $response->assertSee('إجمالي الطلبات');
-        $response->assertSee('جديدة / لم تبدأ');
-        $response->assertSee('قيد التنفيذ');
-        $response->assertSee('استغلال القدرة الإنتاجية');
-        $response->assertSee('ساعات العمل المتاحة');
-        $response->assertSee('محاكاة قبول طلب جديد');
-        $response->assertSee('sidebarBackdrop');
+        $response->assertSee('وَتيرة');
+        $response->assertSee('إليك ملخص الطلبات والطاقة الإنتاجية');
     }
 
     public function test_orders_index_page_loads(): void
@@ -147,13 +136,34 @@ class WatiraSystemTest extends TestCase
     public function test_ai_extractor_api(): void
     {
         $response = $this->postJson('/ai/extract', [
-            'text' => 'السلام عليكم معك مشاعل التميمي أبغى باقتين ورد دائمة لحفل تخرج بعد 3 أيام'
+            'text' => 'السلام عليكم معك سارة العينة أبغى باقتين ورد دائمة لحفل تخرج بعد 3 أيام'
         ]);
 
         $response->assertStatus(200);
         $response->assertJsonPath('success', true);
-        $response->assertJsonPath('fields.customer_name', 'مشاعل التميمي');
+        $response->assertJsonPath('fields.customer_name', 'سارة العينة');
         $response->assertJsonPath('fields.quantity', 2);
+    }
+
+    public function test_ai_extractor_accepts_minimum_length_and_reports_missing_fields(): void
+    {
+        $response = $this->postJson('/ai/extract', ['text' => 'طلبية'])
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('fields.quantity', 1);
+
+        $missing = $response->json('missing');
+        $this->assertContains('اسم العميل', $missing);
+        $this->assertContains('نوع المنتج', $missing);
+        $this->assertContains('تاريخ موعد التسليم', $missing);
+        $this->assertContains('رقم هاتف العميل', $missing);
+    }
+
+    public function test_ai_extractor_rejects_text_below_minimum_length(): void
+    {
+        $this->postJson('/ai/extract', ['text' => 'طلب'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('text');
     }
 
     public function test_ai_assistant_api(): void

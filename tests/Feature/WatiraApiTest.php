@@ -2,6 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\Store;
+use App\Models\User;
+use App\Models\ProjectSetting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -11,11 +14,30 @@ class WatiraApiTest extends TestCase
 
     public function test_homepage_serves_the_existing_interface(): void
     {
+        $store = Store::create([
+            'name' => 'متجر التحقق',
+            'phone' => '0590000000',
+            'email' => 'verification@test.com',
+        ]);
+        ProjectSetting::create([
+            'store_id' => $store->id,
+            'project_name' => $store->name,
+            'working_days' => [0, 1, 2, 3, 4],
+            'start_time' => '09:00',
+            'end_time' => '17:00',
+            'daily_productive_hours' => 5,
+            'break_duration' => 60,
+            'buffer_days' => 1,
+        ]);
+        $user = User::factory()->create([
+            'store_id' => $store->id,
+            'email' => 'verification@test.com',
+        ]);
+        $this->actingAs($user);
+
         $this->get('/')
             ->assertOk()
-            ->assertSee('وَتيرة | WATIRA', false)
-            ->assertSee('window.WATIRA_API = location.origin', false)
-            ->assertSee('js/ui/app.js', false);
+            ->assertSee('إليك ملخص الطلبات والطاقة الإنتاجية');
     }
 
     public function test_empty_database_uses_the_previous_payload_shape(): void

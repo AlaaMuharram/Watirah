@@ -7,11 +7,21 @@ use App\Models\ProductType;
 use App\Models\ProjectSetting;
 use App\Models\Store;
 use App\Models\User;
+use Database\Seeders\WatiraSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 class StoreAuthAndIsolationTest extends TestCase
 {
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(WatiraSeeder::class);
+    }
+
     /**
      * سيناريو 1: تسجيل متجر جديد بنجاح وتوجيهه للوحة التحكم
      */

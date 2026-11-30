@@ -184,7 +184,7 @@ class QualityController extends Controller
         foreach ($indicators as [$name, $method, $target, $tool, $result, $status]) {
             DB::table('performance_indicators')->updateOrInsert(
                 ['store_id' => $storeId, 'name' => $name],
-                ['measurement_method' => $method, 'target' => $target, 'measurement_tool' => $tool, 'current_result' => $result, 'evaluation_status' => $status, 'updated_at' => now(), 'created_at' => DB::raw('COALESCE(created_at, CURRENT_TIMESTAMP)')]
+                ['measurement_method' => $method, 'target' => $target, 'measurement_tool' => $tool, 'current_result' => $result, 'evaluation_status' => $status, 'updated_at' => now(), 'created_at' => now()]
             );
         }
 
@@ -197,7 +197,7 @@ class QualityController extends Controller
         foreach ($baseline as [$criterion, $success, $total]) {
             DB::table('ai_evaluation_results')->updateOrInsert(
                 ['store_id' => $storeId, 'criterion' => $criterion, 'is_baseline' => true],
-                ['successful_cases' => $success, 'total_cases' => $total, 'evaluated_at' => now(), 'updated_at' => now(), 'created_at' => DB::raw('COALESCE(created_at, CURRENT_TIMESTAMP)')]
+                ['successful_cases' => $success, 'total_cases' => $total, 'evaluated_at' => now(), 'updated_at' => now(), 'created_at' => now()]
             );
         }
 
@@ -218,7 +218,7 @@ class QualityController extends Controller
                     'priority' => $priority,
                     'status' => $status,
                     'updated_at' => now(),
-                    'created_at' => DB::raw('COALESCE(created_at, CURRENT_TIMESTAMP)')
+                    'created_at' => now()
                 ]
             );
         }

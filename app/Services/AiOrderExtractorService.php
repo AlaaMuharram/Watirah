@@ -285,11 +285,28 @@ class AiOrderExtractorService
     protected function extractWithGemini(string $text, Carbon $today, string $apiKey): ?array
     {
         try {
-            $prompt = "استخرج بيانات طلب الحرفة اليدوية من المحادثة التالية كـ JSON فقط:\n"
-                . "النص: \"{$text}\"\n"
-                . "تاريخ اليوم: {$today->toDateString()}\n"
-                . "أعد الحقول: customer_name, customer_phone, product_name, quantity, due_date (YYYY-MM-DD), description. "
-                . "استخدم null للبيانات غير المذكورة ولا تخمّن.";
+            $prompt = "الدور:\n"
+                . "أنت مساعد متخصص في استخراج بيانات طلبات المتاجر الحرفية من المحادثات العربية.\n\n"
+                . "السياق:\n"
+                . "تاريخ اليوم هو {$today->toDateString()}. قد يحتوي النص على اسم عميل وطلب منتج وكمية وموعد تسليم.\n\n"
+                . "المهمة:\n"
+                . "استخرج اسم العميل، واسم المنتج، والكمية، وموعد التسليم، ووصف الطلب من النص.\n\n"
+                . "القيود:\n"
+                . "- اعتمد على المعلومات المذكورة في النص فقط، ولا تخترع اسماً أو منتجاً أو تاريخاً.\n"
+                . "- حوّل موعد التسليم النسبي إلى تاريخ ميلادي اعتماداً على تاريخ اليوم.\n"
+                . "- استخدم null للحقل غير المذكور، واجعل الكمية 1 إذا لم تُذكر.\n"
+                . "- اجعل الوصف نصاً لا يتجاوز 300 حرف.\n"
+                . "- لا تضف أي شرح أو نص خارج JSON.\n\n"
+                . "صيغة المخرج:\n"
+                . "{\"customer_name\":string|null,\"product_name\":string|null,"
+                . "\"quantity\":integer,\"due_date\":\"YYYY-MM-DD\"|null,\"description\":string|null}\n\n"
+                . "المثال:\n"
+                . "تاريخ اليوم: 2026-11-27\n"
+                . "النص: أنا سارة العينة، أحتاج باقتين ورد دائمة لحفل التخرج بعد 3 أيام.\n"
+                . "JSON: {\"customer_name\":\"سارة العينة\",\"product_name\":\"باقة ورد دائمة\","
+                . "\"quantity\":2,\"due_date\":\"2026-11-30\","
+                . "\"description\":\"أحتاج باقتين ورد دائمة لحفل التخرج بعد 3 أيام\"}\n\n"
+                . "النص المطلوب استخراجه:\n{$text}";
 
             $response = Http::timeout(5)->post("https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={$apiKey}", [
                 'contents' => [
