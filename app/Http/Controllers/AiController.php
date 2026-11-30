@@ -2,10 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\ChatRequest;
+use App\Http\Requests\ExtractOrderRequest;
 use App\Services\AiAssistantService;
 use App\Services\AiOrderExtractorService;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 
 class AiController extends Controller
 {
@@ -14,22 +15,18 @@ class AiController extends Controller
         protected AiAssistantService $assistant
     ) {}
 
-    public function extract(Request $request): JsonResponse
+    public function extract(ExtractOrderRequest $request): JsonResponse
     {
-        $validated = $request->validate([
-            'text' => 'required|string|min:5|max:5000',
-        ]);
+        $validated = $request->validated();
 
         $result = $this->extractor->extract($validated['text']);
 
         return response()->json($result);
     }
 
-    public function chat(Request $request): JsonResponse
+    public function chat(ChatRequest $request): JsonResponse
     {
-        $validated = $request->validate([
-            'question' => 'required|string|min:3|max:1000',
-        ]);
+        $validated = $request->validated();
 
         $result = $this->assistant->ask($validated['question']);
 

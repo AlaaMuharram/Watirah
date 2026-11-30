@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreOrderRequest;
+use App\Http\Requests\UpdateOrderRequest;
 use App\Models\Order;
 use App\Models\ProductType;
 use App\Models\ProjectSetting;
@@ -84,24 +86,11 @@ class OrderController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(StoreOrderRequest $request): RedirectResponse
     {
         $storeId = auth()->user()->store_id;
 
-        $validated = $request->validate([
-            'customer_name' => 'required|string|max:200',
-            'customer_phone' => 'nullable|string|max:50',
-            'product_name' => 'required|string|max:200',
-            'quantity' => 'required|integer|min:1',
-            'received_date' => 'required|date',
-            'due_date' => 'required|date|after_or_equal:received_date',
-            'duration_mode' => 'required|in:auto,manual',
-            'unit_duration' => 'nullable|integer|min:1',
-            'estimated_duration' => 'nullable|integer|min:1',
-            'description' => 'nullable|string|max:1000',
-            'notes' => 'nullable|string|max:1000',
-        ]);
-
+        $validated = $request->validated();
         $validated['store_id'] = $storeId;
         $order = $this->orderService->createOrder($validated);
 
@@ -140,22 +129,26 @@ class OrderController extends Controller
         ]);
     }
 
-    public function update(Request $request, string $id): RedirectResponse
+    public function update(UpdateOrderRequest $request, string $id): RedirectResponse
     {
         $storeId = auth()->user()->store_id;
         $order = Order::where('store_id', $storeId)->findOrFail($id);
 
-        $validated = $request->validate([
-            'customer_name' => 'required|string|max:200',
-            'customer_phone' => 'nullable|string|max:50',
-            'product_name' => 'required|string|max:200',
-            'quantity' => 'required|integer|min:1',
-            'received_date' => 'required|date',
-            'due_date' => 'required|date|after_or_equal:received_date',
-            'status' => 'required|in:new,waiting,in_progress,completed,late',
-            'description' => 'nullable|string|max:1000',
-            'notes' => 'nullable|string|max:1000',
-        ]);
+        $validated = $request->validated();
+
+        // Validate status transition (simple state machine)
+        $allowedTransitions = [
+            'new' => ['waiting', 'in_progress', 'cancelled'],
+            'waiting' => ['in_progress', 'cancelled'],
+            'in_progress' => ['completed', 'late', 'cancelled'],
+            'late' => ['completed', 'cancelled'],
+            // completed and cancelled are terminal
+        ];
+        $current = $order->status;
+        $new = $validated['status'];
+        if ($current !== $new && (!isset($allowedTransitions[$current]) || !in_array($new, $allowedTransitions[$current]))) {
+            return back()->withErrors(['status' => "تحويل الحالة من {$current} إلى {$new} غير مسموح."])->withInput();
+        }
 
         if ($validated['status'] !== $order->status) {
             $this->orderService->updateStatus($order, $validated['status'], 'تحديث الحالة من صفحة التعديل');

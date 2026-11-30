@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\LoginRequest;
 use App\Models\ProjectSetting;
 use App\Models\Store;
 use App\Models\User;
@@ -23,16 +24,9 @@ class AuthController extends Controller
         return view('auth.login');
     }
 
-    public function login(Request $request): RedirectResponse
+    public function login(LoginRequest $request): RedirectResponse
     {
-        $credentials = $request->validate([
-            'email' => 'required|email',
-            'password' => 'required|string',
-        ], [
-            'email.required' => 'يرجى إدخال البريد الإلكتروني.',
-            'email.email' => 'يرجى إدخال بريد إلكتروني صالح.',
-            'password.required' => 'يرجى إدخال كلمة المرور.',
-        ]);
+        $credentials = $request->validated();
 
         $remember = $request->boolean('remember');
 

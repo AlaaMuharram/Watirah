@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Order;
 use App\Models\ProjectSetting;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Cache;
 
 class AiAssistantService
 {
@@ -17,37 +18,40 @@ class AiAssistantService
     public function ask(string $question, ?int $storeId = null): array
     {
         $storeId = $storeId ?: auth()->user()?->store_id;
-        $settings = ProjectSetting::current($storeId);
-        $today = Carbon::today();
-        $orders = Order::when($storeId, fn($q) => $q->where('store_id', $storeId))->get();
+        $cacheKey = "ai_assistant_{$storeId}_" . md5($question);
+        return Cache::remember($cacheKey, config('ai.cache_ttl', 5) * 60, function () use ($question, $storeId) {
+            $settings = ProjectSetting::current($storeId);
+            $today = Carbon::today();
+            $orders = Order::when($storeId, fn($q) => $q->where('store_id', $storeId))->get();
 
-        $plan = $this->scheduler->build($orders, $settings, $today);
-        $risks = $this->riskPredictor->assessAll($orders, $settings, $today);
-        $activeOrders = $orders->where('status', '!=', 'completed');
+            $plan = $this->scheduler->build($orders, $settings, $today);
+            $risks = $this->riskPredictor->assessAll($orders, $settings, $today);
+            $activeOrders = $orders->where('status', '!=', 'completed');
 
-        $q = trim($question);
+            $q = trim($question);
 
-        if (mb_stripos($q, 'استقبال طلب') !== false || mb_stripos($q, 'هذا الأسبوع') !== false) {
-            return $this->handleAcceptOrderThisWeek($orders, $settings, $today, $plan);
-        }
+            if (mb_stripos($q, 'استقبال طلب') !== false || mb_stripos($q, 'هذا الأسبوع') !== false) {
+                return $this->handleAcceptOrderThisWeek($orders, $settings, $today, $plan);
+            }
 
-        if (mb_stripos($q, 'أكثر الأيام') !== false || mb_stripos($q, 'ازدحام') !== false) {
-            return $this->handleBusiestDays($settings, $plan, $today);
-        }
+            if (mb_stripos($q, 'أكثر الأيام') !== false || mb_stripos($q, 'ازدحام') !== false) {
+                return $this->handleBusiestDays($settings, $plan, $today);
+            }
 
-        if (mb_stripos($q, 'معرضة للتأخير') !== false || mb_stripos($q, 'تأخير') !== false || mb_stripos($q, 'خطر') !== false) {
-            return $this->handleDelayedOrders($risks, $activeOrders);
-        }
+            if (mb_stripos($q, 'معرضة للتأخير') !== false || mb_stripos($q, 'تأخير') !== false || mb_stripos($q, 'خطر') !== false) {
+                return $this->handleDelayedOrders($risks, $activeOrders);
+            }
 
-        if (mb_stripos($q, 'سبب') !== false || mb_stripos($q, 'ضغط العمل') !== false) {
-            return $this->handleWorkloadCauses($activeOrders, $settings, $plan, $today);
-        }
+            if (mb_stripos($q, 'سبب') !== false || mb_stripos($q, 'ضغط العمل') !== false) {
+                return $this->handleWorkloadCauses($activeOrders, $settings, $plan, $today);
+            }
 
-        if (mb_stripos($q, 'الموعد المناسب') !== false || mb_stripos($q, 'موعد آمن') !== false) {
-            return $this->handleSuggestedDate($orders, $settings, $today);
-        }
+            if (mb_stripos($q, 'الموعد المناسب') !== false || mb_stripos($q, 'موعد آمن') !== false) {
+                return $this->handleSuggestedDate($orders, $settings, $today);
+            }
 
-        return $this->handleProjectSummary($activeOrders, $settings, $plan, $risks);
+            return $this->handleProjectSummary($activeOrders, $settings, $plan, $risks);
+        });
     }
 
     protected function handleAcceptOrderThisWeek($orders, $settings, Carbon $today, array $plan): array

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\SimulationRunRequest;
 use App\Models\Order;
 use App\Models\ProductType;
 use App\Models\ProjectSetting;
@@ -46,15 +47,10 @@ class SimulationController extends Controller
         ]);
     }
 
-    public function simulateAjax(Request $request): JsonResponse
+    public function simulateAjax(SimulationRunRequest $request): JsonResponse
     {
         $storeId = auth()->user()->store_id;
-        $validated = $request->validate([
-            'product_name' => 'nullable|string',
-            'quantity' => 'nullable|integer|min:1',
-            'minutes' => 'required|integer|min:10',
-            'due_date' => 'required|date',
-        ]);
+        $validated = $request->validated();
 
         $settings = ProjectSetting::current($storeId);
         $today = Carbon::today();
