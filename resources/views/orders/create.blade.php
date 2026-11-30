@@ -222,7 +222,7 @@
                     if (f.customer_phone) document.getElementById('customer_phone').value = f.customer_phone;
                     if (f.quantity) document.getElementById('quantity').value = f.quantity;
                     if (f.due_date) document.getElementById('due_date').value = f.due_date;
-                    if (f.description) document.getElementById('description').value = f.description;
+                    document.getElementById('description').value = f.description || '';
 
                     if (f.product_name) {
                         const sel = document.getElementById('product_name');

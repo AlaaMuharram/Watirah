@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\OrderService;
 use Database\Seeders\WatiraSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class WatiraSystemTest extends TestCase
@@ -35,6 +36,15 @@ class WatiraSystemTest extends TestCase
         $response->assertStatus(200);
         $response->assertSee('تصفية');
         $response->assertSee('نورة العتيبي');
+    }
+
+    public function test_order_create_page_loads(): void
+    {
+        $response = $this->get('/orders/create');
+
+        $response->assertOk();
+        $response->assertSee('إضافة طلب جديد');
+        $response->assertSee('حفظ وإضافة الطلب');
     }
 
     public function test_generated_order_number_follows_highest_existing_number(): void
@@ -90,6 +100,29 @@ class WatiraSystemTest extends TestCase
         $this->assertGreaterThan(0, $order->tasks()->count());
     }
 
+    public function test_can_update_order_with_valid_quantity(): void
+    {
+        $order = Order::where('store_id', auth()->user()->store_id)->firstOrFail();
+
+        $response = $this->put("/orders/{$order->id}", [
+            'customer_name' => $order->customer_name,
+            'customer_phone' => $order->customer_phone,
+            'product_name' => $order->product_name,
+            'quantity' => 2,
+            'received_date' => $order->received_date->toDateString(),
+            'due_date' => $order->due_date->toDateString(),
+            'status' => $order->status,
+            'description' => $order->description,
+            'notes' => $order->notes,
+        ]);
+
+        $response->assertRedirect(route('orders.show', $order->id));
+        $this->assertDatabaseHas('orders', [
+            'id' => $order->id,
+            'quantity' => 2,
+        ]);
+    }
+
     public function test_toggle_task_status_updates_remaining_duration(): void
     {
         $task = Task::where('status', 'pending')->first();
@@ -143,6 +176,73 @@ class WatiraSystemTest extends TestCase
         $response->assertJsonPath('success', true);
         $response->assertJsonPath('fields.customer_name', 'سارة العينة');
         $response->assertJsonPath('fields.quantity', 2);
+    }
+
+    public function test_ai_extractor_fills_labeled_fields_when_ai_response_is_partial(): void
+    {
+        config(['services.gemini.key' => 'test-key']);
+        Http::fake([
+            '*' => Http::response([
+                'candidates' => [[
+                    'content' => [
+                        'parts' => [[
+                            'text' => json_encode(['description' => 'باقة لمناسبة خاصة'], JSON_UNESCAPED_UNICODE),
+                        ]],
+                    ],
+                ]],
+            ]),
+        ]);
+
+        $response = $this->postJson('/ai/extract', [
+            'text' => "اسم العميل: سارة القحطاني\nالطلب: باقتين ورد دائمة\nموعد التسليم: اليوم",
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('fields.customer_name', 'سارة القحطاني')
+            ->assertJsonPath('fields.product_name', 'باقة ورد دائمة')
+            ->assertJsonPath('fields.quantity', 2)
+            ->assertJsonPath('fields.due_date', now()->toDateString());
+    }
+
+    public function test_ai_extractor_recognizes_simple_arabic_order_message(): void
+    {
+        $response = $this->postJson('/ai/extract', [
+            'text' => 'انا محمد احمد اريد باقة ورد ليوم الاربعاء',
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('fields.customer_name', 'محمد احمد')
+            ->assertJsonPath('fields.product_name', 'باقة ورد دائمة')
+            ->assertJsonPath('fields.quantity', 1)
+            ->assertJsonPath('fields.due_date', \Carbon\Carbon::today()->next(\Carbon\Carbon::WEDNESDAY)->toDateString())
+            ->assertJsonPath('fields.description', null);
+    }
+
+    public function test_ai_extractor_handles_arabic_spelling_variants_without_copying_message_to_description(): void
+    {
+        foreach ([
+            'أنا محمد أحمد أبغى باقه ورد يوم الأربعاء' => 'محمد أحمد',
+            'اسمي محمد احمد، أبي بوكيه ليوم الاربعاء' => 'محمد احمد',
+            'إني محمد احمد أريد باقة ورد للتسليم يوم الأربعاء' => 'محمد احمد',
+            'أنا محمد أحمد أريد ٢ باقات ورد يوم الأربعاء' => 'محمد أحمد',
+        ] as $message => $expectedName) {
+            $response = $this->postJson('/ai/extract', ['text' => $message]);
+
+            $response->assertOk()
+                ->assertJsonPath('fields.customer_name', $expectedName)
+                ->assertJsonPath('fields.product_name', 'باقة ورد دائمة')
+                ->assertJsonPath('fields.quantity', str_contains($message, '٢') ? 2 : 1)
+                ->assertJsonPath('fields.due_date', \Carbon\Carbon::today()->next(\Carbon\Carbon::WEDNESDAY)->toDateString())
+                ->assertJsonPath('fields.description', null);
+        }
+
+        $response = $this->postJson('/ai/extract', [
+            'text' => 'أنا محمد أحمد أريد باقة ورد حمراء بتغليف أبيض ليوم الأربعاء',
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('fields.customer_name', 'محمد أحمد')
+            ->assertJsonPath('fields.description', 'حمراء بتغليف أبيض');
     }
 
     public function test_ai_extractor_accepts_minimum_length_and_reports_missing_fields(): void
