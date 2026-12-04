@@ -23,7 +23,7 @@ class StoreAuthAndIsolationTest extends TestCase
     }
 
     /**
-     * سيناريو 1: تسجيل متجر جديد بنجاح وتوجيهه للوحة التحكم
+     * سيناريو 1: تسجيل متجر جديد بنجاح وتوجيهه لصفحة تسجيل الدخول
      */
     public function test_1_can_register_new_store_successfully(): void
     {
@@ -39,7 +39,9 @@ class StoreAuthAndIsolationTest extends TestCase
             'password_confirmation' => 'secret123',
         ]);
 
-        $response->assertRedirect(route('dashboard'));
+        $response->assertRedirect(route('login'))
+            ->assertSessionHas('success', 'تم إنشاء الحساب بنجاح. يمكنك تسجيل الدخول الآن.');
+        $this->assertGuest();
 
         $this->assertDatabaseHas('stores', [
             'name' => 'روائع الخشب والمشغولات',
@@ -52,8 +54,9 @@ class StoreAuthAndIsolationTest extends TestCase
             'phone' => $uniquePhone,
         ]);
 
-        // التحقق من أنه تم تسجيل دخوله تلقائياً
-        $this->assertAuthenticated();
+        $this->get(route('login'))
+            ->assertOk()
+            ->assertSee('تم إنشاء الحساب بنجاح. يمكنك تسجيل الدخول الآن.');
     }
 
     /**

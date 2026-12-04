@@ -33,11 +33,6 @@
                 </a>
             </div>
 
-            <!-- زر إضافة طلب -->
-            <a href="{{ route('orders.create') }}" class="bg-brand-600 hover:bg-brand-700 text-white px-4 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition-all shrink-0">
-                <i data-lucide="plus-circle" class="w-4 h-4"></i>
-                <span>طلب جديد</span>
-            </a>
         </div>
 
         <!-- شريط البحث وفلتر المخاطر -->

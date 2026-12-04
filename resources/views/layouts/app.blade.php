@@ -73,11 +73,6 @@
                     <span>جدول العمل</span>
                 </a>
 
-                <a href="{{ route('quality.index') }}" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold text-sm transition-colors {{ request()->routeIs('quality.*') ? 'bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}">
-                    <i data-lucide="clipboard-check" class="w-5 h-5 {{ request()->routeIs('quality.*') ? 'text-brand-600' : 'text-slate-400' }}"></i>
-                    <span>الاختبار والتحسين</span>
-                </a>
-
                 <div class="pt-4 pb-2">
                     <div class="h-px bg-slate-100"></div>
                 </div>
@@ -113,11 +108,6 @@
                 </div>
 
                 <div class="flex shrink-0 items-center gap-1.5 sm:gap-3">
-                    <a href="{{ route('orders.create') }}" aria-label="طلب جديد" title="طلب جديد" class="flex shrink-0 items-center gap-1.5 rounded-xl bg-brand-600 px-2.5 py-2 text-xs font-bold text-white shadow-sm transition-all hover:bg-brand-700 sm:px-3.5">
-                        <i data-lucide="plus-circle" class="w-4 h-4"></i>
-                        <span class="hidden sm:inline">طلب جديد</span>
-                    </a>
-
                     <!-- بيانات المستخدم وزر تسجيل الخروج -->
                     <div class="hidden h-6 w-px bg-slate-200 sm:block"></div>
 

@@ -72,7 +72,7 @@ class AuthController extends Controller
         ]);
 
         // إنشاء المتجر والمستخدم داخل Transaction لضمان سلامة البيانات
-        $user = DB::transaction(function () use ($validated) {
+        DB::transaction(function () use ($validated) {
             $store = Store::create([
                 'name' => $validated['store_name'],
                 'phone' => $validated['phone'],
@@ -100,15 +100,10 @@ class AuthController extends Controller
                 'buffer_days' => 1,
             ]);
 
-            return $user;
         });
 
-        // تسجيل الدخول التلقائي للمستخدم الجديد
-        Auth::login($user);
-        $request->session()->regenerate();
-
-        return redirect()->route('dashboard')
-            ->with('success', "أهلاً بك يا {$user->name}! تم إنشاء حساب متجر «{$user->store->name}» بنجاح.");
+        return redirect()->route('login')
+            ->with('success', 'تم إنشاء الحساب بنجاح. يمكنك تسجيل الدخول الآن.');
     }
 
     public function logout(Request $request): RedirectResponse
